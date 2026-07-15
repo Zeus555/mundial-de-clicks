@@ -1,0 +1,31 @@
+# --- Runtime / generado automaticamente ---
+click_suiza.log
+ultima_pos.ini
+
+# Recortes de deteccion y geometria: se regeneran desde las imagenes fuente
+images/*_det.png
+images/*_det.ini
+images/*_geo.ini
+
+# Banderas aprendidas en runtime (dependen de tu pantalla/DPI)
+images/aprendidas/
+
+# Frames de la demo (generados por tools/grabar_demo.ahk).
+# El video final publicado vive en docs/ (ese si se versiona).
+demo_frames/
+
+# Grabaciones de pantalla en crudo (cientos de MB, no se publican)
+Temporal/
+
+# --- Respaldos y temporales ---
+*.bak
+*.tmp
+*~
+
+# --- Config local de herramientas ---
+.claude/settings.local.json
+
+# --- Sistema ---
+Thumbs.db
+Desktop.ini
+.DS_Store
