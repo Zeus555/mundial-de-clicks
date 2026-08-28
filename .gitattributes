@@ -1,0 +1,16 @@
+# Normalizacion de finales de linea y tipos binarios.
+# Los .ahk se guardan en CRLF: es lo que espera el editor de AutoHotkey en
+# Windows y evita diffs espurios al editarlos alli.
+* text=auto eol=crlf
+
+*.ahk text eol=crlf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.md  text eol=lf
+*.yml text eol=lf
+
+*.png binary
+*.gif binary
+*.jpg binary
+*.mp4 binary
+*.ico binary

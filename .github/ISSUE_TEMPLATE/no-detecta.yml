@@ -1,0 +1,67 @@
+name: No detecta el botón o los retos
+description: El bot no encuentra el botón de votar, el penalti o el reto de banderas
+title: "[no detecta] "
+labels: [deteccion]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `ImageSearch` compara píxeles y **no escala las imágenes**: una plantilla capturada
+        en otra resolución o a otra escala de Windows no casa nunca. Por eso casi todos los
+        "no encuentra el botón" se resuelven recapturando las plantillas con
+        `capturar_suiza.ahk` — ver la sección **"Si no encuentra nada"** del README.
+
+        Si ya lo intentaste, rellena estos cinco datos: con ellos se puede diagnosticar sin
+        una sola ida y vuelta.
+
+  - type: input
+    id: pantalla
+    attributes:
+      label: Resolución y escala de pantalla
+      description: Ajustes > Sistema > Pantalla. Si tienes varios monitores, di en cuál corre el juego.
+      placeholder: 3840x2160 al 150 %
+    validations:
+      required: true
+
+  - type: input
+    id: version-ahk
+    attributes:
+      label: Versión de AutoHotkey
+      description: Menú del icono de la bandeja > About, o clic derecho en el .ahk > Ejecutar. Este script es v1.1; con v2 no arranca.
+      placeholder: v1.1.37.02
+    validations:
+      required: true
+
+  - type: dropdown
+    id: plantillas
+    attributes:
+      label: Plantillas de images/
+      description: >-
+        Es el dato que más ida y vuelta ahorra. La resolución ya nos dice tu DPI, pero no si
+        las plantillas son tuyas. Las que vienen en el repo se capturaron en 3840x2160 al 150 %.
+      options:
+        - Las recapturé con capturar_suiza.ahk en mi equipo
+        - Estoy usando las de ejemplo que vienen en el repo
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: limpieza
+    attributes:
+      label: Limpieza de derivados
+      description: Son cachés que se regeneran solas y que caducan al cambiar de pantalla.
+      options:
+        - label: Borré `images/*_det.png` (y `*_det.ini`, `*_geo.ini`) y la carpeta `images/aprendidas/`, y volví a ejecutar
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Últimas líneas de click_suiza.log
+      description: >-
+        Pega las últimas ~40 líneas. Interesan sobre todo las de AVISO del arranque
+        (comparan tu pantalla con la de captura de las plantillas). El fichero lo
+        registra todo siempre, así que no hace falta cambiar `nivelLog`. Si el bot
+        ya se reinició, la ejecución anterior está en `click_suiza.prev.log`.
+      render: text
+    validations:
+      required: true
