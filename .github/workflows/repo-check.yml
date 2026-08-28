@@ -1,0 +1,142 @@
+# Comprobaciones que en Windows son INVISIBLES.
+#
+# Todo el desarrollo de este repo ocurre en Windows con core.ignorecase=true,
+# asi que la clase de fallo mas probable -- una ruta del README que no casa en
+# mayusculas -- no se puede reproducir en la maquina del autor: se ve por
+# primera vez cuando la portada de GitHub ya esta publicada con la imagen rota.
+# Este workflow corre en ubuntu-latest, donde el sistema de ficheros SI
+# distingue mayusculas, y por eso lo caza antes de publicar.
+#
+# NOTA sobre el shell: GitHub Actions ejecuta cada `run` con
+# `bash --noprofile --norc -e -o pipefail`. Con `pipefail`, un `grep` que no
+# encuentra nada (sale con 1) tumba la tuberia entera y con ella el paso,
+# aunque no hubiera nada roto. De ahi los `|| true` que aparecen abajo: van
+# puestos a proposito y solo en los sitios donde "cero coincidencias" es un
+# resultado valido, nunca para tapar un fallo real.
+name: repo-check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comprobaciones:
+    name: Enlaces del README, codificacion de los .ahk y config de ejemplo
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Clonar el repositorio
+        uses: actions/checkout@v4
+
+      # 1) Cada enlace local del README tiene que existir con el case EXACTO.
+      #    Se recorre con `while IFS= read -r` y no con `for p in $(...)`
+      #    porque el repo puede contener ficheros con espacios en el nombre.
+      #    El patron descarta enlaces con ':' (http:, mailto:) y con '#'
+      #    (anclas de la propia pagina): ni unos ni otros son rutas.
+      - name: Los enlaces locales del README existen con el case exacto
+        run: |
+          lista="$RUNNER_TEMP/enlaces.txt"
+          grep -oE '\]\([^)#:]+\)' README.md | sed 's/^](//; s/)$//' | sort -u > "$lista" || true
+          echo "Enlaces locales en README.md: $(wc -l < "$lista")"
+          fallos=0
+          while IFS= read -r p; do
+            [ -n "$p" ] || continue
+            if [ -e "$p" ]; then
+              echo "  ok    $p"
+            else
+              echo "  ROTO  $p"
+              echo "::error file=README.md::enlace local roto o con el case cambiado: $p"
+              fallos=$((fallos + 1))
+            fi
+          done < "$lista"
+          if [ "$fallos" -gt 0 ]; then
+            echo "$fallos enlace(s) del README no existen tal cual estan escritos."
+            exit 1
+          fi
+          echo "Todos los enlaces locales existen."
+
+      # 2) Ningun .ahk puede tener bytes no-ASCII sin BOM UTF-8.
+      #    AutoHotkey v1 abre un fichero SIN BOM como ANSI (codepage del
+      #    sistema), asi que una tilde escrita en UTF-8 se decodifica como dos
+      #    caracteres basura y corrompe cadenas, rutas y mensajes. Este repo es
+      #    ASCII puro a proposito; el CI lo mantiene asi.
+      #    Se usa `od` (coreutils, siempre presente) y no `xxd`, que en algunas
+      #    imagenes solo viene con vim-common.
+      #    Bytes permitidos: TAB 09, LF 0a, CR 0d y el ASCII imprimible 20-7e.
+      #    Los .ahk se sirven en CRLF (.gitattributes), de ahi el 0d.
+      - name: Ningun .ahk tiene caracteres no-ASCII sin BOM UTF-8
+        run: |
+          lista="$RUNNER_TEMP/ahks.txt"
+          git ls-files '*.ahk' > "$lista"
+          echo "Ficheros .ahk versionados: $(wc -l < "$lista")"
+          fallos=0
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            bom=$(od -An -N3 -tx1 "$f" | tr -d ' \n')
+            malos=$(od -An -tx1 -v "$f" \
+                      | tr ' ' '\n' \
+                      | grep -v '^$' \
+                      | grep -cvE '^(09|0a|0d|[2-6][0-9a-f]|7[0-9a-e])$' || true)
+            # Un .ahk vacio deja `malos` en blanco y el `-eq` de abajo
+            # reventaria el paso con "integer expression expected".
+            malos=${malos:-0}
+            if [ "$malos" -eq 0 ]; then
+              echo "  ok    $f (ASCII puro)"
+            elif [ "$bom" = "efbbbf" ]; then
+              echo "  ok    $f (no-ASCII, pero con BOM UTF-8)"
+            else
+              echo "  MAL   $f ($malos byte(s) no-ASCII y sin BOM UTF-8)"
+              echo "::error file=$f::caracteres no-ASCII sin BOM UTF-8: AutoHotkey v1 los leeria como ANSI y los corromperia. Quita las tildes o guarda el fichero como UTF-8 con BOM."
+              fallos=$((fallos + 1))
+            fi
+          done < "$lista"
+          if [ "$fallos" -gt 0 ]; then
+            echo "$fallos fichero(s) .ahk con codificacion peligrosa."
+            exit 1
+          fi
+          echo "Todos los .ahk son seguros para AutoHotkey v1."
+
+      # 3) config.ini.ejemplo tiene que seguir cuadrando con los defectos
+      #    REALES del codigo. Es el unico fichero del repo que el usuario COPIA
+      #    para usarlo: si en click_suiza.ahk se anade, renombra o recalibra una
+      #    clave y la plantilla se queda atras, el usuario configura algo que ya
+      #    no existe (o con el defecto viejo) y no hay ningun sintoma.
+      #    Se extrae "seccion|clave|defecto" de las llamadas Cfg/CfgNum/CfgBool
+      #    y se compara con los pares seccion/clave=valor de la plantilla.
+      #    Si este paso se pone rojo, resincroniza config.ini.ejemplo (o la
+      #    tabla de Configuracion del README, que sale de lo mismo).
+      - name: config.ini.ejemplo cuadra con los defectos de click_suiza.ahk
+        run: |
+          codigo="$RUNNER_TEMP/codigo.txt"
+          plantilla="$RUNNER_TEMP/plantilla.txt"
+          grep -oE 'Cfg(Num|Bool)?\("[a-z]+", *"[A-Za-z]+", *[^)]*\)' click_suiza.ahk \
+            | sed -E 's/^Cfg(Num|Bool)?\(//; s/\)$//' \
+            | tr -d '"' \
+            | sed -E 's/, */|/g' \
+            | sort > "$codigo" || true
+          # El .ejemplo se sirve en CRLF (.gitattributes), de ahi los gsub de \r.
+          awk '
+            /^\[/        { sec = $0; gsub(/[][\r]/, "", sec); next }
+            /^[ \t]*;/   { next }
+            /=/          { key = $0; sub(/=.*/, "", key)
+                           val = $0; sub(/^[^=]*=/, "", val); gsub(/\r/, "", val)
+                           gsub(/^[ \t]+|[ \t]+$/, "", key)
+                           gsub(/^[ \t]+|[ \t]+$/, "", val)
+                           print sec "|" key "|" val }
+          ' config.ini.ejemplo | sort > "$plantilla"
+          echo "Claves Cfg* en click_suiza.ahk:  $(wc -l < "$codigo")"
+          echo "Claves en config.ini.ejemplo:    $(wc -l < "$plantilla")"
+          if [ ! -s "$codigo" ]; then
+            echo "::error file=click_suiza.ahk::no encontre ninguna llamada Cfg/CfgNum/CfgBool; el extractor de este check se ha quedado obsoleto."
+            exit 1
+          fi
+          if diff -u --label "click_suiza.ahk" --label "config.ini.ejemplo" "$codigo" "$plantilla"; then
+            echo "La plantilla esta sincronizada (formato seccion|clave|defecto)."
+          else
+            echo "::error file=config.ini.ejemplo::config.ini.ejemplo no cuadra con los defectos de click_suiza.ahk. En el diff de arriba, '-' = solo en el codigo y '+' = solo en la plantilla (formato seccion|clave|defecto)."
+            exit 1
+          fi
