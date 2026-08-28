@@ -1,17 +1,46 @@
 # --- Runtime / generado automaticamente ---
+# El log rota en cada arranque: click_suiza.log es la ejecucion actual y
+# click_suiza.prev.log la anterior (la evidencia que hace falta al fallar).
 click_suiza.log
+click_suiza.prev.log
 ultima_pos.ini
+
+# Resultado del banco de regresion de la deteccion (tools/banco.ahk)
+tools/banco.log
+
+# Configuracion LOCAL del usuario. El script funciona sin este fichero:
+# cada clave que falte (o el fichero entero) cae a su valor por defecto,
+# definido en el bloque CONFIGURACION de click_suiza.ahk. La plantilla
+# versionada es config.ini.ejemplo; copiala a config.ini para editarla.
+config.ini
 
 # Recortes de deteccion y geometria: se regeneran desde las imagenes fuente
 images/*_det.png
 images/*_det.ini
 images/*_geo.ini
 
+# OJO: images/captura.ini NO se ignora, y es a proposito.
+# Es la huella del entorno de captura (resolucion / DPI) y la escribe
+# capturar_suiza.ahk al guardar una plantilla, asi que parece un fichero
+# local -- pero las plantillas de images/ SI viajan en el repo y su huella
+# tiene que viajar con ellas: si no, en un clon recien hecho el fichero no
+# existe y el aviso de arranque de click_suiza.ahk solo puede ser el
+# generico ("las plantillas no traen metadatos"), nunca el util
+# ("capturadas en 3840x2160 y tu pantalla es 1920x1080: NO casaran"), que
+# es justo el caso para el que se escribio.
+# Consecuencia asumida: en cuanto el usuario recaptura, el capturador lo
+# reescribe con SU entorno y git lo marca como modificado. Correcto y
+# deseable (ver README, "Si no encuentra nada").
+
 # Banderas aprendidas en runtime (dependen de tu pantalla/DPI)
 images/aprendidas/
 
 # Frames de la demo (generados por tools/grabar_demo.ahk).
-# El video final publicado vive en docs/ (ese si se versiona).
+# El video final SI se versiona: vive en la carpeta "docs", en MINUSCULA.
+# OJO si algun dia se anade una regla para esa carpeta: Windows ignora
+# mayusculas y minusculas pero Git en Linux (y el CI) no, asi que una
+# regla "Docs/" no casaria con la carpeta real y una "docs/" dejaria
+# el video fuera del repo.
 demo_frames/
 
 # Grabaciones de pantalla en crudo (cientos de MB, no se publican)

@@ -1,0 +1,116 @@
+; ============================================================
+;  Mundial de Clicks - Auto Clicker | configuracion de ejemplo
+;
+;  COPIA este fichero a "config.ini" (junto a click_suiza.ahk) y
+;  edita solo lo que quieras cambiar. El script NUNCA escribe
+;  config.ini: si el fichero no existe, o si le falta una clave,
+;  ese valor cae al DEFECTO que aparece aqui y que vive en el
+;  bloque CONFIGURACION de click_suiza.ahk.
+;
+;  Los comentarios van SIEMPRE en su propia linea: un "; ..." al
+;  final de una linea "clave=valor" se leeria como parte del valor.
+;  Fichero en ASCII puro a proposito (sin tildes), igual que el
+;  resto del repo.
+; ============================================================
+
+[clicks]
+
+; Variacion aleatoria de los tiempos, en % (clics mas humanos)
+jitterPct=35
+
+; Tolerancia de ImageSearch al buscar el boton (0-255; 0 = identico)
+tolBoton=50
+
+; Milisegundos entre clics dentro de una misma rafaga
+intraClick=35
+
+; Tope total de clics de la sesion (0 = infinito; ESC detiene)
+maxClicksTotal=0
+
+; Seleccion por la que se vota (solo se usa como rotulo en pantalla)
+paisObjetivo=Suiza
+
+
+[autoajuste]
+
+; Activa el bandit que elige la rafaga mas efectiva (true / false)
+autoAjuste=true
+
+; Milisegundos por ventana de evaluacion (se mide en TIEMPO, no en clics)
+ventanaEvalMs=30000
+
+; Probabilidad INICIAL de explorar otra estrategia (decae con las ventanas)
+epsilonExplor=0.25
+
+; Descuento de la media movil de la puntuacion (0-1; mas alto = olvida antes)
+alfaScore=0.35
+
+
+[bloqueo]
+
+; Clics entre cada comparacion del recorte de la etiqueta "+1 xN"
+clicksPorCheck=100
+
+; Tolerancia de esa comparacion (0 = exige recorte identico)
+tolCrop=15
+
+; Reinicios de sesion antes de concluir bloqueo por IP y detenerse
+maxResetsBloqueo=2
+
+
+[penalti]
+
+; Tolerancia al comprobar el penalti en la mini-region ya cacheada
+tolPenalti=60
+
+; Tolerancia del escaneo completo de pantalla (mas estricto = mas rapido)
+tolPenaltiEscaneo=60
+
+; Milisegundos de espera entre pateos (dura la animacion)
+esperaPenalti=1500
+
+; Tope de pateos por prueba antes de rendirse y seguir
+maxIntentosPenalti=40
+
+
+[banderas]
+
+; Tolerancia al buscar la bandera aprendida entre los 3 slots
+tolBandera=60
+
+; Tolerancia al reconocer la linea "Toca la bandera de X"
+tolNombre=30
+
+; Milisegundos de espera tras cada clic en una bandera
+esperaBandera=1200
+
+; Tope de intentos por reto antes de rendirse y seguir
+maxIntentosBandera=30
+
+; Tope de pares (linea <-> bandera) memorizados; 0 = sin tope
+maxAprendidas=0
+
+
+[sesion]
+
+; Renovar la sesion en una ventana InPrivate limpia al detectar bloqueo
+resetActivo=true
+
+; URL del juego (se ignora si no contiene mucho.click)
+urlJuego=https://mucho.click/
+
+; Milisegundos de espera a que cargue la pagina tras reiniciar la sesion
+esperaCargaReset=3500
+
+
+[interfaz]
+
+; true = el panel de log queda EXCLUIDO de las capturas de pantalla
+; (SetWindowDisplayAffinity), para que no estorbe a ImageSearch.
+; Dejalo en false (el defecto) si vas a grabar la demo con
+; tools/grabar_demo.ahk: en true el panel tampoco saldria en el video.
+panelInvisibleParaCaptura=false
+
+; Detalle del PANEL en pantalla: "info" (solo lo importante) o "debug"
+; (tambien el diagnostico). El fichero click_suiza.log lo recibe todo siempre.
+nivelLog=info
