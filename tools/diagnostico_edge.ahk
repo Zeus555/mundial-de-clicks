@@ -1,4 +1,4 @@
-﻿; Diagnostico: muestra todos los titulos de ventanas de Edge
+; Diagnostico: muestra todos los titulos de ventanas de Edge
 #NoEnv
 #SingleInstance Force
 
